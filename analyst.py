@@ -357,9 +357,17 @@ def ask_llm(prompt: str, model: str = "llama3.1", timeout: int = 60) -> str:
     If ollama is not installed or fails, returns an error string starting with [LLM...].
     Expect the model to return code inside ```python blocks.
     """
+    import shutil
+    ollama_cmd = shutil.which("ollama")
+    if not ollama_cmd and os.name == "nt":
+        # Fallback to default Windows install path
+        ollama_cmd = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Ollama\ollama.exe")
+    if not ollama_cmd:
+        ollama_cmd = "ollama"
+
     try:
         proc = subprocess.run(
-            ["ollama", "run", model],
+            [ollama_cmd, "run", model],
             input=prompt.encode("utf-8"),
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

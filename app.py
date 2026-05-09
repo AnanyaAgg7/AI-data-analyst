@@ -62,8 +62,15 @@ if st.button("Run analysis"):
                     "You must return code inside a ```python ... ``` block. The DataFrame is named `df`.\n"
                     "Use pandas for data manipulation and matplotlib for charts. Do not import heavy libs.\n"
                     "If returning a chart, produce matplotlib code that draws the figure (no show()) and nothing else.\n"
+                    "IMPORTANT: To return data (like a filtered DataFrame or calculation), you MUST assign it to a variable named `result`. For example: `result = df[df['col'] > 5]`\n"
                 )
-                raw = system + "\n# User prompt: " + final_prompt
+                
+                # Provide schema context so the LLM doesn't guess column names
+                schema_context = f"The dataset has {len(df)} rows. Here are the columns and their types:\n"
+                for col, dtype in df.dtypes.items():
+                    schema_context += f"- '{col}': {dtype}\n"
+                    
+                raw = system + "\n" + schema_context + "\n# User prompt: " + final_prompt
                 llm_out = ask_llm(raw, model=llm_model)
                 
                 if llm_out.startswith("[LLM-missing]") or llm_out.startswith("[LLM-"):
