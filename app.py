@@ -82,6 +82,8 @@ if st.button("Run analysis"):
                 if "```python" in llm_out:
                     try:
                         code = llm_out.split("```python")[1].split("```")[0]
+                        with st.expander("View Generated Code"):
+                            st.code(code, language="python")
                         res = run_code(df, code)
                     except Exception as e:
                         st.error(f"Failed to execute code from LLM: {e}")

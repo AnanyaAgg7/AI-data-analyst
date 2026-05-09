@@ -352,33 +352,26 @@ def run_code(df: pd.DataFrame, code: str):
 
 def ask_llm(prompt: str, model: str = "llama3.1", timeout: int = 60) -> str:
     """
-    Send prompt to local Ollama via CLI.
-    Returns stdout text.
-    If ollama is not installed or fails, returns an error string starting with [LLM...].
+    Send prompt to local Ollama via its local API.
     Expect the model to return code inside ```python blocks.
     """
-    import shutil
-    ollama_cmd = shutil.which("ollama")
-    if not ollama_cmd and os.name == "nt":
-        # Fallback to default Windows install path
-        ollama_cmd = os.path.expandvars(r"%LOCALAPPDATA%\Programs\Ollama\ollama.exe")
-    if not ollama_cmd:
-        ollama_cmd = "ollama"
-
+    import json
+    import urllib.request
+    import urllib.error
+    
+    url = "http://localhost:11434/api/generate"
+    data = json.dumps({
+        "model": model,
+        "prompt": prompt,
+        "stream": False
+    }).encode("utf-8")
+    
+    req = urllib.request.Request(url, data=data, headers={"Content-Type": "application/json"})
     try:
-        proc = subprocess.run(
-            [ollama_cmd, "run", model],
-            input=prompt.encode("utf-8"),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            timeout=timeout
-        )
-        out = proc.stdout.decode("utf-8", errors="replace")
-        err = proc.stderr.decode("utf-8", errors="replace")
-        if not out and err:
-            return f"[LLM-error] {err}"
-        return out
-    except FileNotFoundError:
-        return "[LLM-missing] ollama not found on PATH."
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            result = json.loads(response.read().decode("utf-8"))
+            return result.get("response", "")
+    except urllib.error.URLError as e:
+        return f"[LLM-error] Could not connect to Ollama API. Make sure the Ollama app is running in your system tray. Error: {e}"
     except Exception as e:
         return f"[LLM-failed] {e}"
