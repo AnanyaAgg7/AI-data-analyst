@@ -350,7 +350,7 @@ def run_code(df: pd.DataFrame, code: str):
     finally:
         sys.stdout = old_stdout
 
-def ask_llm(prompt: str, model: str = "llama3.1", timeout: int = 60) -> str:
+def ask_llm(prompt: str, model: str = "llama3.1", timeout: int = 300) -> str:
     """
     Send prompt to local Ollama via its local API.
     Expect the model to return code inside ```python blocks.
