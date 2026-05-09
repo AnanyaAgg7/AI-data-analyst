@@ -73,17 +73,21 @@ def _detect_column_types(df: pd.DataFrame):
     datetime = []
     # try to infer datetime columns
     for c in df.columns:
-        if np.issubdtype(df[c].dtype, np.datetime64):
-            datetime.append(c)
-        else:
-            # try to parse small sample as date
-            try:
-                sample = df[c].dropna().astype(str).iloc[:20]
-                parsed = pd.to_datetime(sample, errors="coerce")
-                if parsed.notna().sum() >= max(1, min(5, len(sample)//2)):
-                    datetime.append(c)
-            except Exception:
-                pass
+        try:
+            if pd.api.types.is_datetime64_any_dtype(df[c]):
+                datetime.append(c)
+                continue
+        except Exception:
+            pass
+            
+        # try to parse small sample as date
+        try:
+            sample = df[c].dropna().astype(str).iloc[:20]
+            parsed = pd.to_datetime(sample, errors="coerce")
+            if parsed.notna().sum() >= max(1, min(5, len(sample)//2)):
+                datetime.append(c)
+        except Exception:
+            pass
 
     # categoricals: low cardinality non-numeric
     categorical = [c for c in df.columns if c not in numeric + datetime and df[c].nunique(dropna=True) <= 50]
